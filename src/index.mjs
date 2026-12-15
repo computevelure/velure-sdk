@@ -29,3 +29,5 @@ export function createClient({baseUrl='http://127.0.0.1:8787',timeoutMs=30000,ap
   }
   return {health:()=>request('/health'),resolve:input=>request('/v1/resolve',{input}),workflow:steps=>request('/v1/workflows',{steps}),verify:(input,artifact)=>request('/v1/verify',{input,artifact})};
 }
+
+export { COMMITMENT_ABI, ROBINHOOD_TESTNET_CHAIN_ID, prepareCommitment, createCommitmentReader } from './commitments.mjs';
