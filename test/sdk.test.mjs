@@ -27,3 +27,20 @@ test('bounds deadlines',async t=>{
  const baseUrl=await fixture(t,()=>{});
  await assert.rejects(createClient({baseUrl,timeoutMs:20}).health(),{code:'TIMEOUT'});
 });
+
+test('sends authentication only for computation requests',async t=>{
+ const token='a'.repeat(48);
+ const baseUrl=await fixture(t,(req,res)=>{res.end(JSON.stringify({auth:req.headers.authorization??null}));});
+ const c=createClient({baseUrl,apiToken:token});
+ assert.equal((await c.health()).auth,null);
+ assert.equal((await c.resolve('abc')).auth,'Bearer '+token);
+ assert.throws(()=>createClient({baseUrl:'http://example.com',apiToken:token}),TypeError);
+ assert.throws(()=>createClient({baseUrl,apiToken:'short'}),TypeError);
+});
+test('does not follow authenticated redirects',async t=>{
+ let received=0;
+ const target=await fixture(t,(req,res)=>{received++;res.end('{}');});
+ const baseUrl=await fixture(t,(req,res)=>{res.writeHead(307,{location:target+'/capture'});res.end();});
+ await assert.rejects(createClient({baseUrl,apiToken:'a'.repeat(48)}).resolve('abc'),{code:'TRANSPORT_ERROR'});
+ assert.equal(received,0);
+});

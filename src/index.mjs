@@ -1,16 +1,20 @@
 export class VelureError extends Error {
   constructor(code,status=0){super(code);this.name='VelureError';this.code=code;this.status=status;}
 }
-export function createClient({baseUrl='http://127.0.0.1:8787',timeoutMs=30000}={}){
+export function createClient({baseUrl='http://127.0.0.1:8787',timeoutMs=30000,apiToken}={}){
   const base=new URL(baseUrl);
   if(!['http:','https:'].includes(base.protocol)||base.username||base.password||base.search||base.hash||base.pathname!=='/')throw new TypeError('Expected an HTTP(S) origin');
   if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>180000)throw new RangeError('Invalid timeout');
+  if(apiToken!==undefined){
+    if(typeof apiToken!=='string'||!/^[A-Za-z0-9_-]{32,256}$/.test(apiToken))throw new TypeError('Invalid API token');
+    if(base.protocol!=='https:'&&!['127.0.0.1','localhost','[::1]'].includes(base.hostname))throw new TypeError('Authenticated remote requests require HTTPS');
+  }
   async function request(path,body){
     const payload=body===undefined?undefined:JSON.stringify(body);
     if(payload!==undefined&&Buffer.byteLength(payload)>1024*1024)throw new VelureError('BODY_LIMIT');
     let response;
     try{
-      response=await fetch(new URL(path,base),{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'content-type':'application/json'},body:payload,signal:AbortSignal.timeout(timeoutMs),redirect:'error'});
+      response=await fetch(new URL(path,base),{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'content-type':'application/json',...(apiToken?{authorization:'Bearer '+apiToken}:{})},body:payload,signal:AbortSignal.timeout(timeoutMs),redirect:'error'});
       const reader=response.body?.getReader();
       const chunks=[];let size=0;
       if(!reader)throw new VelureError('INVALID_RESPONSE',response.status);

@@ -5,7 +5,7 @@ export interface Verification {ok:boolean; verifier:string; code:string; id?:str
 export interface Step {name:string; input:string|{from:string;field:'words'|'characters'}}
 export interface Result {name:string; artifact:Artifact; verification:Verification}
 export class VelureError extends Error {code:string;status:number;constructor(code:string,status?:number)}
-export function createClient(options?:{baseUrl?:string;timeoutMs?:number}):{
+export function createClient(options?:{baseUrl?:string;timeoutMs?:number;apiToken?:string}):{
  health():Promise<{status:string;version:string;scope:string}>;
  resolve(input:string):Promise<Result>;
  workflow(steps:Step[]):Promise<{steps:Result[];executions:number;reuses:number}>;
